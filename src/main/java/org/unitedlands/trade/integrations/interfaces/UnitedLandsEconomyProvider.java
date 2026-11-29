@@ -1,6 +1,7 @@
 package org.unitedlands.trade.integrations.interfaces;
 
 import org.bukkit.entity.Player;
+import org.unitedlands.unitedlands.classes.BankRecordTransactionType;
 import org.unitedlands.unitedlands.managers.UnitedLandsDataManager;
 import org.unitedlands.unitedlands.managers.UnitedLandsEconomyManager;
 import org.unitedlands.utils.United;
@@ -20,12 +21,12 @@ public class UnitedLandsEconomyProvider implements IEconomyProvider {
 
     @Override
     public boolean takeMoneyFromPlayer(Player player, double amount) {
-        return UnitedLandsEconomyManager.instance().withdraw(player.getUniqueId(), amount, null);
+        return UnitedLandsEconomyManager.instance().withdraw(player.getUniqueId(), amount, BankRecordTransactionType.TRADE_NPC, null);
     }
 
     @Override
     public boolean takeMoneyFromPlayer(Player player, double amount, String reason) {
-        return UnitedLandsEconomyManager.instance().withdraw(player.getUniqueId(), amount, reason);
+        return UnitedLandsEconomyManager.instance().withdraw(player.getUniqueId(), amount, BankRecordTransactionType.TRADE_NPC, reason);
     }
 
     @Override
@@ -38,9 +39,9 @@ public class UnitedLandsEconomyProvider implements IEconomyProvider {
         var citizen = UnitedLandsDataManager.instance().getCitizen(player);
         if (citizen == null) {
             United.logger().warning("Could not get citizen data of player " + player.getName());
-            return UnitedLandsEconomyManager.instance().deposit(player.getUniqueId(), amount, reason);
+            return UnitedLandsEconomyManager.instance().deposit(player.getUniqueId(), amount, BankRecordTransactionType.TRADE_NPC, reason);
         }
-        return UnitedLandsEconomyManager.instance().depositAndTax(citizen, amount, reason);
+        return UnitedLandsEconomyManager.instance().depositAndTax(citizen, amount, BankRecordTransactionType.TRADE_NPC, reason);
     }
 
 }

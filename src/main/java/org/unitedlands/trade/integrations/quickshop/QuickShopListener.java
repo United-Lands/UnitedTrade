@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.unitedlands.UnitedLib;
+import org.unitedlands.unitedlands.classes.BankRecordTransactionType;
 import org.unitedlands.unitedlands.managers.UnitedLandsDataManager;
 import org.unitedlands.unitedlands.managers.UnitedLandsEconomyManager;
 
@@ -29,6 +30,7 @@ public class QuickShopListener implements Listener {
             UnitedLandsEconomyManager.instance().addVirtualBankRecord(
                     customer.getUuid(),
                     new BigDecimal(event.getBalance()),
+                    BankRecordTransactionType.TRADE_PLAYER,
                     "Sold " + event.getAmount() + "x "
                             + UnitedLib.getInstance().getItemFactory().getDisplayName(event.getShop().getItem()));
 
@@ -36,6 +38,7 @@ public class QuickShopListener implements Listener {
             UnitedLandsEconomyManager.instance().addVirtualBankRecord(
                     shopOwner.getUuid(),
                     new BigDecimal(event.getBalance() * -1),
+                    BankRecordTransactionType.TRADE_PLAYER,
                     "Shop bought " + event.getAmount() + "x "
                             + UnitedLib.getInstance().getItemFactory().getDisplayName(event.getShop().getItem()));
 
@@ -48,11 +51,13 @@ public class QuickShopListener implements Listener {
                 UnitedLandsEconomyManager.instance().withdraw(
                         shopOwner.getUuid(),
                         settlementShare,
+                        BankRecordTransactionType.TAX,
                         "Shop income tax");
                 // Pay the income tax to the settlement
                 UnitedLandsEconomyManager.instance().depositAndTax(
                         shopOwner.getSettlement(),
                         settlementShare,
+                        BankRecordTransactionType.TAX,
                         "Shop income tax");
             }
 
@@ -62,6 +67,7 @@ public class QuickShopListener implements Listener {
             UnitedLandsEconomyManager.instance().addVirtualBankRecord(
                     customer.getUuid(),
                     new BigDecimal(event.getBalance() * -1),
+                    BankRecordTransactionType.TRADE_PLAYER,
                     "Bought " + event.getAmount() + "x "
                             + UnitedLib.getInstance().getItemFactory().getDisplayName(event.getShop().getItem()));
 
@@ -69,6 +75,7 @@ public class QuickShopListener implements Listener {
             UnitedLandsEconomyManager.instance().addVirtualBankRecord(
                     shopOwner.getUuid(),
                     new BigDecimal(event.getBalance()),
+                    BankRecordTransactionType.TRADE_PLAYER,
                     "Shop sold " + event.getAmount() + "x "
                             + UnitedLib.getInstance().getItemFactory().getDisplayName(event.getShop().getItem()));
 
