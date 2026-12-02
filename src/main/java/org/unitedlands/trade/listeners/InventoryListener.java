@@ -42,7 +42,7 @@ public class InventoryListener implements Listener {
                     if (price > 0) {
                         var economy = UnitedTrade.instance().getEconomyProvider();
                         if (economy.getPlayerBalance(player) >= price) {
-                            economy.takeMoneyFromPlayer(player, price, "Shop purchase");
+                            economy.takeMoneyFromPlayer(player, price, United.messenger().get("transactions.shop-purchase"));
                         } else {
                             United.messenger().send(player, "shop.insufficient-funds");
                             return;

@@ -46,7 +46,7 @@ public class TradeOrderBookUtil {
         bookMeta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
 
         var orderNo = String.format("%08d", order.getOrderNo());
-        bookMeta.displayName(Component.text("Order No " + orderNo));
+        bookMeta.displayName(United.miniMessage().get().deserialize(United.messenger().get("tradebook.name", orderNo)));
 
         var itemsString = "";
         for (var orderItem : requiredItems) {

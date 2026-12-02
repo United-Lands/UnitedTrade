@@ -4,9 +4,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.unitedlands.classes.ConfigFile;
-import org.unitedlands.trade.classes.MessageProvider;
-import org.unitedlands.trade.commands.AdminCommands;
-import org.unitedlands.trade.commands.CheckOrderCommand;
 import org.unitedlands.trade.integrations.interfaces.DefaultEconomyProvider;
 import org.unitedlands.trade.integrations.interfaces.IEconomyProvider;
 import org.unitedlands.trade.integrations.interfaces.UnitedLandsEconomyProvider;
@@ -34,7 +31,6 @@ public class UnitedTrade extends JavaPlugin {
         return instance;
     }
 
-    private MessageProvider messageProvider;
     private TradePointManager tradePointManager;
     private DropoffPointManager dropoffPointManager;
     private ShopPointManager shopPointManager;
@@ -55,14 +51,11 @@ public class UnitedTrade extends JavaPlugin {
 
         saveDefaultConfig();
 
-        messageProvider = new MessageProvider(getConfig());
-
         loadConfigs();
         loadManagers();
         loadWrappers();
 
         registerEvents();
-        registerCommands();
 
         United.logger().info("UnitedTrade initialized.");
     }
@@ -78,15 +71,6 @@ public class UnitedTrade extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new SelfListener(), this);
         getServer().getPluginManager().registerEvents(new InventoryListener(), this);
         getServer().getPluginManager().registerEvents(new BookListener(this), this);
-    }
-
-    private void registerCommands() {
-        var adminCommands = new AdminCommands(this, messageProvider);
-        getCommand("unitedtradeadmin").setExecutor(adminCommands);
-        getCommand("unitedtradeadmin").setTabCompleter(adminCommands);
-
-        var checkOrderCommand = new CheckOrderCommand(this);
-        getCommand("checkorder").setExecutor(checkOrderCommand);
     }
 
     private void loadManagers() {
@@ -136,10 +120,6 @@ public class UnitedTrade extends JavaPlugin {
             United.logger().info("Enabling QuickShop-Hikarp integrations.");
             getServer().getPluginManager().registerEvents(new QuickShopListener(), this);
         }
-    }
-
-    public MessageProvider getMessageProvider() {
-        return messageProvider;
     }
 
     public TradePointManager getTradePointManager() {

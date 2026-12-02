@@ -5,8 +5,6 @@ import org.bukkit.event.Listener;
 import org.unitedlands.trade.classes.events.TradePointValidationEvent;
 import org.unitedlands.utils.United;
 
-import net.kyori.adventure.text.Component;
-
 public class SelfListener implements Listener {
 
     @EventHandler
@@ -41,7 +39,8 @@ public class SelfListener implements Listener {
                 event.setValid(false);
                 if (tradePoint.getRequiredPermissionsError() != null) {
                     event.getMessages().add(
-                            Component.text("<red>" + tradePoint.getRequiredPermissionsError() + "</red>"));
+                            United.miniMessage().get().deserialize(
+                                United.messenger().get("tradepoint.custom-permission-error", tradePoint.getRequiredPermissionsError())));
                 } else {
                     event.getMessages().add(
                         United.miniMessage().get().deserialize(
@@ -64,11 +63,12 @@ public class SelfListener implements Listener {
                 event.setValid(false);
                 if (tradePoint.getBlacklistedPermissionsError() != null) {
                     event.getMessages().add(
-                            Component.text("<red>" + tradePoint.getBlacklistedPermissionsError() + "</red>"));
+                            United.miniMessage().get().deserialize(
+                                United.messenger().get("tradepoint.custom-permission-error", tradePoint.getBlacklistedPermissionsError())));
                 } else {
                     event.getMessages().add(
                         United.miniMessage().get().deserialize(
-                            United.messenger().get("tradepoint.permission-error"))
+                            United.messenger().get("tradepoint.permission-blacklist-error"))
                         );
                 }
             }

@@ -158,15 +158,15 @@ public class ShopPoint implements InventoryHolder {
             ItemStack item = itemFactory.getItemStack(shopItem.getMaterial(), shopItem.getUnitSize());
             if (item != null) {
 
-                var currency = UnitedTrade.instance().getConfig().getString("currency", "$");
+                var currency = United.messenger().get("currency");
                 var miniMessage = MiniMessage.miniMessage();
 
                 var meta = item.getItemMeta();
                 List<Component> lore = new ArrayList<>();
 
-                lore.add(miniMessage.deserialize("<!italic><gold><bold>" + String.format("%,.2f", shopItem.getPrice()) + currency + "</bold></gold>"));
+                lore.add(miniMessage.deserialize(United.messenger().get("shop.item-price", String.format("%,.2f", shopItem.getPrice()), currency)));
                 lore.add(Component.empty());
-                lore.add(miniMessage.deserialize("<reset><gray><em>Click to purchase</em></gray>"));
+                lore.add(miniMessage.deserialize(United.messenger().get("shop.click-to-purchase")));
                 meta.lore(lore);
 
                 PersistentDataContainer pdc = meta.getPersistentDataContainer();
@@ -186,7 +186,7 @@ public class ShopPoint implements InventoryHolder {
         if (System.currentTimeMillis() - inventoryGenerationTime > refillFrequency * 1000) {
             if (globalInventory == null) {
                 globalInventory = Bukkit.createInventory(this, InventoryType.CHEST,
-                        Component.text("Trader Shop (Global)"));
+                        United.miniMessage().get().deserialize(United.messenger().get("shop.title-global")));
             }
             globalInventory.clear();
             inventoryGenerationTime = System.currentTimeMillis();
@@ -211,7 +211,7 @@ public class ShopPoint implements InventoryHolder {
             }
         } else {
             playerInventory = Bukkit.createInventory(this, InventoryType.CHEST,
-                    Component.text("Trader Shop (" + player.getName() + ")"));
+                    United.miniMessage().get().deserialize(United.messenger().get(player, "shop.title-player", player.getName())));
             fillInventory(playerInventory);
             playerInventories.put(player.getUniqueId(), playerInventory);
             playerIventoryGenerationTimes.put(player.getUniqueId(), System.currentTimeMillis());

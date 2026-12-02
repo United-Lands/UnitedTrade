@@ -127,7 +127,7 @@ public class OrderTracker {
 
     public void handleExpiredOrder(Player player, UUID tradepointId, String orderNo, double penalty) {
         if (penalty != 0) {
-            UnitedTrade.instance().getEconomyProvider().takeMoneyFromPlayer(player, penalty, "Contract penalty");
+            UnitedTrade.instance().getEconomyProvider().takeMoneyFromPlayer(player, penalty, United.messenger().get("transactions.contract-penalty"));
         }
         TradePoint tradepoint = UnitedTrade.instance().getTradePointManager().getTradePoint(tradepointId);
         (new TradeOrderFailedEvent(player, tradepoint, penalty)).callEvent();
@@ -158,7 +158,7 @@ public class OrderTracker {
         var totalPayment = event.getPayment() + event.getBonus();
 
         if (payment != 0) {
-            UnitedTrade.instance().getEconomyProvider().giveMoneyToPlayer(player, totalPayment, "Order payment");
+            UnitedTrade.instance().getEconomyProvider().giveMoneyToPlayer(player, totalPayment, United.messenger().get("transactions.order-payment"));
         }
 
         if (!barterItems.isEmpty()) {

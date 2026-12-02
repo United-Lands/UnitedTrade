@@ -12,6 +12,7 @@ import org.unitedlands.trade.classes.TradePoint;
 import org.unitedlands.trade.classes.events.TradePointValidationEvent;
 import org.unitedlands.trade.integrations.floodgate.FloodgateAPIIntegration;
 import org.unitedlands.trade.utils.TradeOrderBookUtil;
+import org.unitedlands.utils.United;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.event.player.PlayerInsertLecternBookEvent;
 import io.papermc.paper.registry.data.dialog.ActionButton;
@@ -19,7 +20,6 @@ import io.papermc.paper.registry.data.dialog.DialogBase;
 import io.papermc.paper.registry.data.dialog.action.DialogAction;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
-import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
 
 public class LecternListener implements Listener {
@@ -72,11 +72,11 @@ public class LecternListener implements Listener {
         List<DialogBody> dialogBody = TradeOrderBookUtil.getJavaPanelContent(book, validationEvent.getMessages());
 
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text("Trade Order"))
+                .base(DialogBase.builder(United.miniMessage().get().deserialize(United.messenger().get(player, "tradebook.title")))
                         .body(dialogBody)
                         .build())
                 .type(DialogType.confirmation(
-                        ActionButton.builder(Component.text("Accept trade order"))
+                        ActionButton.builder(United.miniMessage().get().deserialize(United.messenger().get(player, "tradebook.accept")))
                                 .action(
                                         DialogAction.customClick(
                                                 (view, audience) -> {
@@ -94,7 +94,7 @@ public class LecternListener implements Listener {
                                                 },
                                                 ClickCallback.Options.builder().build()))
                                 .build(),
-                        ActionButton.builder(Component.text("Cancel")).build())));
+                        ActionButton.builder(United.miniMessage().get().deserialize(United.messenger().get(player, "tradebook.cancel"))).build())));
 
         player.showDialog(dialog);
     }

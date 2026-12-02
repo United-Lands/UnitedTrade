@@ -12,12 +12,12 @@ import org.bukkit.inventory.ItemStack;
 import org.unitedlands.trade.UnitedTrade;
 import org.unitedlands.trade.integrations.floodgate.FloodgateAPIIntegration;
 import org.unitedlands.trade.utils.TradeOrderBookUtil;
+import org.unitedlands.utils.United;
 
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.data.dialog.DialogBase;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
-import net.kyori.adventure.text.Component;
 
 public class BookListener implements Listener {
 
@@ -69,7 +69,7 @@ public class BookListener implements Listener {
         List<DialogBody> dialogBody = TradeOrderBookUtil.getJavaPanelContent(book, null);
 
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text("Trade Order"))
+                .base(DialogBase.builder(United.miniMessage().get().deserialize(United.messenger().get(player, "tradebook.title")))
                         .body(dialogBody)
                         .build())
                 .type(DialogType.notice()));

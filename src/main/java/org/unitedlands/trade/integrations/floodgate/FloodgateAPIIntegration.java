@@ -10,6 +10,7 @@ import org.geysermc.floodgate.api.player.FloodgatePlayer;
 import org.unitedlands.trade.UnitedTrade;
 import org.unitedlands.trade.classes.TradePoint;
 import org.unitedlands.trade.utils.TradeOrderBookUtil;
+import org.unitedlands.utils.United;
 
 import net.kyori.adventure.text.Component;
 
@@ -36,9 +37,9 @@ public class FloodgateAPIIntegration {
         FloodgatePlayer floodgateplayer = FloodgateApi.getInstance().getPlayer(player.getUniqueId());
         floodgateplayer.sendForm(
                 SimpleForm.builder()
-                        .title(tradePoint.getCleanOwnerName() + "'s Trade Order")
+                        .title(United.messenger().get(player, "tradebook.title-owner", tradePoint.getCleanOwnerName()))
                         .content(content)
-                        .button("Accept trade order")
+                        .button(United.messenger().get(player, "tradebook.accept"))
                         .validResultHandler(response -> handleClick(player, tradePoint, book)));
     }
 
@@ -47,7 +48,7 @@ public class FloodgateAPIIntegration {
         FloodgatePlayer floodgateplayer = FloodgateApi.getInstance().getPlayer(player.getUniqueId());
         floodgateplayer.sendForm(
                 SimpleForm.builder()
-                        .title("Trade Order")
+                        .title(United.messenger().get(player, "tradebook.title"))
                         .content(content));
     }
 

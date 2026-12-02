@@ -9,11 +9,3 @@ softdepend: [ Vault, FloodgateAPI, UnitedLands ]
 permissions:
   united.trade.admin:
     default: op
-commands:
-  unitedtradeadmin:
-    description: Trade Admin commands.
-    permission: united.trade.admin
-    aliases: [uta]
-  checkorder:
-    description: Command to check the inventory against the currently held order book
-    aliases: [cto]
