@@ -1,7 +1,6 @@
 package org.unitedlands.trade.managers;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -12,6 +11,7 @@ import org.bukkit.command.CommandSender;
 import org.unitedlands.trade.UnitedTrade;
 import org.unitedlands.trade.classes.ShopPoint;
 import org.unitedlands.trade.utils.JsonUtils;
+import org.unitedlands.trade.utils.PointValidation;
 import org.unitedlands.utils.United;
 
 public class ShopPointManager {
@@ -22,82 +22,44 @@ public class ShopPointManager {
 
         shopPoints = new HashSet<>();
 
-        String directoryPath = File.separator + "shop_points";
-        File directory = new File(UnitedTrade.instance().getDataFolder(), directoryPath);
-        if (!directory.exists()) {
-            if (!directory.mkdir()) {
-                United.logger().warning("Error creating shop_points directory.");
-            }
-        }
-
-        File[] filesList = directory.listFiles();
-        if (filesList != null) {
-            for (File file : filesList) {
-                ShopPoint shopPoint = loadShopPoint(file);
-                if (shopPoint != null) {
-                    shopPoints.add(shopPoint);
-                    shopPoint.spawnChest();
+        File directory = new File(UnitedTrade.instance().getDataFolder(), "shop_points");
+        for (var entry : JsonUtils.loadAll(directory, ShopPoint.class).entrySet()) {
+            var file = entry.getKey();
+            var shopPoint = entry.getValue();
+            try {
+                var error = PointValidation.validate(shopPoint.getId(), shopPoint.getLocation(),
+                        shopPoint.getFacing());
+                if (error != null) {
+                    United.logger().error("Skipping shop point file " + file.getName() + ": " + error);
+                    continue;
                 }
+                shopPoint.spawnChest();
+                shopPoints.add(shopPoint);
+            } catch (Exception ex) {
+                United.logger().error("Skipping shop point file " + file.getName() + ": " + JsonUtils.describe(ex));
             }
         }
 
-        United.logger().info("Loaded " + shopPoints.size() + " trade points.");
+        United.logger().info("Loaded " + shopPoints.size() + " shop points.");
 
-    }
-
-    public ShopPoint loadShopPoint(File file) {
-        try {
-            return JsonUtils.loadObjectFromFile(file, ShopPoint.class);
-        } catch (IOException ex) {
-            United.logger().error(ex.getMessage());
-            return null;
-        }
     }
 
     public void saveShopPoint(ShopPoint shopPoint, CommandSender sender) {
-        if (!saveShopPoint(shopPoint)) {
-            United.messenger().send(sender, "save-error");
-        } else {
-            United.messenger().send(sender, "save-success");
-        }
+        UnitedTrade.instance().getDataWriter().save(getFile(shopPoint), shopPoint,
+                success -> United.messenger().send(sender, success ? "save-success" : "save-error"));
     }
 
-    public boolean saveShopPoint(ShopPoint shopPoint) {
-        var uuid = shopPoint.getId();
-        var filePath = File.separator + "shop_points" + File.separator + uuid + ".json";
-
-        File shopPointFile = new File(UnitedTrade.instance().getDataFolder(), filePath);
-        if (!shopPointFile.exists()) {
-            shopPointFile.getParentFile().mkdirs();
-            try {
-                shopPointFile.createNewFile();
-            } catch (IOException ex) {
-                United.logger().error(ex.getMessage());
-            }
-        }
-
-        try {
-            JsonUtils.saveObjectToFile(shopPoint, shopPointFile);
-            return true;
-        } catch (IOException ex) {
-            United.logger().error(ex.getMessage());
-            return false;
-        }
+    public void saveShopPoint(ShopPoint shopPoint) {
+        UnitedTrade.instance().getDataWriter().save(getFile(shopPoint), shopPoint);
     }
 
     public void deleteFile(ShopPoint shopPoint, CommandSender sender) {
-        var uuid = shopPoint.getId();
-        var filePath = File.separator + "shop_points" + File.separator + uuid + ".json";
+        UnitedTrade.instance().getDataWriter().delete(getFile(shopPoint),
+                success -> United.messenger().send(sender, success ? "file-delete-success" : "file-delete-error"));
+    }
 
-        File shopPointFile = new File(UnitedTrade.instance().getDataFolder(), filePath);
-
-        try {
-            shopPointFile.delete();
-            United.messenger().send(sender, "file-delete-success");
-        } catch (Exception ex) {
-            United.logger().error(ex.getMessage());
-            United.messenger().send(sender, "file-delete-error");
-        }
+    private File getFile(ShopPoint shopPoint) {
+        return new File(new File(UnitedTrade.instance().getDataFolder(), "shop_points"), shopPoint.getId() + ".json");
     }
 
     public ShopPoint getClosestShopPointInRadius(Location loc, double radius) {

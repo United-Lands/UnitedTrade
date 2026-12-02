@@ -1,7 +1,6 @@
 package org.unitedlands.trade.managers;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -14,6 +13,7 @@ import org.bukkit.command.CommandSender;
 import org.unitedlands.trade.UnitedTrade;
 import org.unitedlands.trade.classes.TradePoint;
 import org.unitedlands.trade.utils.JsonUtils;
+import org.unitedlands.trade.utils.PointValidation;
 import org.unitedlands.utils.United;
 
 public class TradePointManager {
@@ -24,22 +24,21 @@ public class TradePointManager {
 
         tradePoints = new HashSet<>();
 
-        String directoryPath = File.separator + "trade_points";
-        File directory = new File(UnitedTrade.instance().getDataFolder(), directoryPath);
-        if (!directory.exists()) {
-            if (!directory.mkdir()) {
-                United.logger().warning("Error creating trade_points directory.");
-            }
-        }
-
-        File[] filesList = directory.listFiles();
-        if (filesList != null) {
-            for (File file : filesList) {
-                TradePoint tradePoint = loadTradePoint(file);
-                if (tradePoint != null) {
-                    tradePoints.add(tradePoint);
-                    tradePoint.spawnLectern();
+        File directory = new File(UnitedTrade.instance().getDataFolder(), "trade_points");
+        for (var entry : JsonUtils.loadAll(directory, TradePoint.class).entrySet()) {
+            var file = entry.getKey();
+            var tradePoint = entry.getValue();
+            try {
+                var error = PointValidation.validate(tradePoint.getId(), tradePoint.getLocation(),
+                        tradePoint.getFacing());
+                if (error != null) {
+                    United.logger().error("Skipping trade point file " + file.getName() + ": " + error);
+                    continue;
                 }
+                tradePoint.spawnLectern();
+                tradePoints.add(tradePoint);
+            } catch (Exception ex) {
+                United.logger().error("Skipping trade point file " + file.getName() + ": " + JsonUtils.describe(ex));
             }
         }
 
@@ -47,59 +46,22 @@ public class TradePointManager {
 
     }
 
-    public TradePoint loadTradePoint(File file) {
-        try {
-            return JsonUtils.loadObjectFromFile(file, TradePoint.class);
-        } catch (IOException ex) {
-            United.logger().error(ex.getMessage());
-            return null;
-        }
-    }
-
     public void saveTradePoint(TradePoint tradePoint, CommandSender sender) {
-        if (!saveTradePoint(tradePoint)) {
-            United.messenger().send(sender, "save-error");
-        } else {
-            United.messenger().send(sender, "save-success");
-        }
+        UnitedTrade.instance().getDataWriter().save(getFile(tradePoint), tradePoint,
+                success -> United.messenger().send(sender, success ? "save-success" : "save-error"));
     }
 
-    public boolean saveTradePoint(TradePoint tradePoint) {
-        var uuid = tradePoint.getId();
-        var filePath = File.separator + "trade_points" + File.separator + uuid + ".json";
-
-        File tradePointFile = new File(UnitedTrade.instance().getDataFolder(), filePath);
-        if (!tradePointFile.exists()) {
-            tradePointFile.getParentFile().mkdirs();
-            try {
-                tradePointFile.createNewFile();
-            } catch (IOException ex) {
-                United.logger().error(ex.getMessage());
-            }
-        }
-
-        try {
-            JsonUtils.saveObjectToFile(tradePoint, tradePointFile);
-            return true;
-        } catch (IOException ex) {
-            United.logger().error(ex.getMessage());
-            return false;
-        }
+    public void saveTradePoint(TradePoint tradePoint) {
+        UnitedTrade.instance().getDataWriter().save(getFile(tradePoint), tradePoint);
     }
 
     public void deleteFile(TradePoint tradePoint, CommandSender sender) {
-        var uuid = tradePoint.getId();
-        var filePath = File.separator + "trade_points" + File.separator + uuid + ".json";
+        UnitedTrade.instance().getDataWriter().delete(getFile(tradePoint),
+                success -> United.messenger().send(sender, success ? "file-delete-success" : "file-delete-error"));
+    }
 
-        File tradePointFile = new File(UnitedTrade.instance().getDataFolder(), filePath);
-
-        try {
-            tradePointFile.delete();
-            United.messenger().send(sender, "file-delete-success");
-        } catch (Exception ex) {
-            United.logger().error(ex.getMessage());
-            United.messenger().send(sender, "file-delete-error");
-        }
+    private File getFile(TradePoint tradePoint) {
+        return new File(new File(UnitedTrade.instance().getDataFolder(), "trade_points"), tradePoint.getId() + ".json");
     }
 
     public void restockTradePoints() {

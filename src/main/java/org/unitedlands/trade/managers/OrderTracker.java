@@ -3,6 +3,7 @@ package org.unitedlands.trade.managers;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Type;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -211,48 +212,51 @@ public class OrderTracker {
         var filePath = File.separator + "orders" + File.separator + filename + ".json";
 
         File trackedOrdersFile = new File(UnitedTrade.instance().getDataFolder(), filePath);
-        Set<OrderTrackerItem> orders = loadTrackedOrderFile(trackedOrdersFile);
-        if (orders != null) {
-            trackedOrders = orders;
+        if (!trackedOrdersFile.exists())
             return true;
-        }
-        return false;
-    }
 
-    public Set<OrderTrackerItem> loadTrackedOrderFile(File file) {
         try {
             Type type = new TypeToken<Set<OrderTrackerItem>>() {
             }.getType();
-            return JsonUtils.loadObjectFromFile(file, type);
-        } catch (IOException ex) {
-            United.logger().error(ex.getMessage());
-            return null;
+            Set<OrderTrackerItem> orders = JsonUtils.loadObjectFromFile(trackedOrdersFile, type);
+            if (orders == null)
+                return true;
+
+            var loaded = new HashSet<OrderTrackerItem>();
+            for (var item : orders) {
+                if (item == null || item.getOrderId() == null || item.getPlayerId() == null) {
+                    United.logger().warning("Skipping invalid entry in " + trackedOrdersFile.getName());
+                    continue;
+                }
+                loaded.add(item);
+            }
+            trackedOrders = loaded;
+            return true;
+        } catch (Exception ex) {
+            United.logger().error("Could not load tracked orders: " + JsonUtils.describe(ex));
+            backupCorruptFile(trackedOrdersFile);
+            return false;
         }
     }
 
-    public boolean saveTrackedOrders() {
+    private void backupCorruptFile(File file) {
+        var backup = new File(file.getParentFile(), file.getName() + ".corrupt-" + System.currentTimeMillis());
+        try {
+            Files.copy(file.toPath(), backup.toPath());
+            United.logger().warning("Backed up unreadable tracked orders to " + backup.getName()
+                    + ". Orders currently in memory are kept and will overwrite " + file.getName() + " on the next save.");
+        } catch (IOException ex) {
+            United.logger().error("Could not back up " + file.getName() + ": " + JsonUtils.describe(ex));
+        }
+    }
+
+    public void saveTrackedOrders() {
 
         var filename = "tracked_orders";
         var filePath = File.separator + "orders" + File.separator + filename + ".json";
 
         File trackedOrdersFile = new File(UnitedTrade.instance().getDataFolder(), filePath);
-        if (!trackedOrdersFile.exists()) {
-            trackedOrdersFile.getParentFile().mkdirs();
-            try {
-                trackedOrdersFile.createNewFile();
-            } catch (IOException ex) {
-                United.logger().error(ex.getMessage());
-            }
-        }
-
-        try {
-            JsonUtils.saveObjectToFile(trackedOrders, trackedOrdersFile);
-            return true;
-        } catch (IOException ex) {
-            United.logger().error(ex.getMessage());
-            return false;
-        }
-
+        UnitedTrade.instance().getDataWriter().save(trackedOrdersFile, trackedOrders);
     }
 
 }

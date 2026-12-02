@@ -1,7 +1,6 @@
 package org.unitedlands.trade.managers;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -12,6 +11,7 @@ import org.bukkit.command.CommandSender;
 import org.unitedlands.trade.UnitedTrade;
 import org.unitedlands.trade.classes.DropoffPoint;
 import org.unitedlands.trade.utils.JsonUtils;
+import org.unitedlands.trade.utils.PointValidation;
 import org.unitedlands.utils.United;
 
 public class DropoffPointManager {
@@ -23,82 +23,44 @@ public class DropoffPointManager {
 
         dropoffPoints = new HashSet<>();
 
-        String directoryPath = File.separator + "dropoff_points";
-        File directory = new File(UnitedTrade.instance().getDataFolder(), directoryPath);
-        if (!directory.exists()) {
-            if (!directory.mkdir()) {
-                United.logger().warning("Error creating dropoff_points directory.");
-            }
-        }
-
-        File[] filesList = directory.listFiles();
-        if (filesList != null) {
-            for (File file : filesList) {
-                DropoffPoint dropoffPoint = loadDropffPoint(file);
-                if (dropoffPoint != null) {
-                    dropoffPoints.add(dropoffPoint);
-                    dropoffPoint.spawnChest();
-                }
-            }
-        }
-
-        United.logger().info("Loaded " + dropoffPoints.size() + " trade points.");
-
-    }
-
-    public DropoffPoint loadDropffPoint(File file) {
-        try {
-            return JsonUtils.loadObjectFromFile(file, DropoffPoint.class);
-        } catch (IOException ex) {
-            United.logger().error(ex.getMessage());
-            return null;
-        }
-    }
-
-    public void saveDropoffPoint(DropoffPoint dropffPoint, CommandSender sender) {
-        if (!saveDropoffPoint(dropffPoint)) {
-            United.messenger().send(sender, "save-error");
-        } else {
-            United.messenger().send(sender, "save-success");
-        }
-    }
-
-    public boolean saveDropoffPoint(DropoffPoint dropoffPoint) {
-        var uuid = dropoffPoint.getId();
-        var filePath = File.separator + "dropoff_points" + File.separator + uuid + ".json";
-
-        File tradePointFile = new File(UnitedTrade.instance().getDataFolder(), filePath);
-        if (!tradePointFile.exists()) {
-            tradePointFile.getParentFile().mkdirs();
+        File directory = new File(UnitedTrade.instance().getDataFolder(), "dropoff_points");
+        for (var entry : JsonUtils.loadAll(directory, DropoffPoint.class).entrySet()) {
+            var file = entry.getKey();
+            var dropoffPoint = entry.getValue();
             try {
-                tradePointFile.createNewFile();
-            } catch (IOException ex) {
-                United.logger().error(ex.getMessage());
+                var error = PointValidation.validate(dropoffPoint.getId(), dropoffPoint.getLocation(),
+                        dropoffPoint.getFacing());
+                if (error != null) {
+                    United.logger().error("Skipping dropoff point file " + file.getName() + ": " + error);
+                    continue;
+                }
+                dropoffPoint.spawnChest();
+                dropoffPoints.add(dropoffPoint);
+            } catch (Exception ex) {
+                United.logger().error("Skipping dropoff point file " + file.getName() + ": " + JsonUtils.describe(ex));
             }
         }
 
-        try {
-            JsonUtils.saveObjectToFile(dropoffPoint, tradePointFile);
-            return true;
-        } catch (IOException ex) {
-            United.logger().error(ex.getMessage());
-            return false;
-        }
+        United.logger().info("Loaded " + dropoffPoints.size() + " dropoff points.");
+
+    }
+
+    public void saveDropoffPoint(DropoffPoint dropoffPoint, CommandSender sender) {
+        UnitedTrade.instance().getDataWriter().save(getFile(dropoffPoint), dropoffPoint,
+                success -> United.messenger().send(sender, success ? "save-success" : "save-error"));
+    }
+
+    public void saveDropoffPoint(DropoffPoint dropoffPoint) {
+        UnitedTrade.instance().getDataWriter().save(getFile(dropoffPoint), dropoffPoint);
     }
 
     public void deleteFile(DropoffPoint dropoffPoint, CommandSender sender) {
-        var uuid = dropoffPoint.getId();
-        var filePath = File.separator + "dropoff_points" + File.separator + uuid + ".json";
+        UnitedTrade.instance().getDataWriter().delete(getFile(dropoffPoint),
+                success -> United.messenger().send(sender, success ? "file-delete-success" : "file-delete-error"));
+    }
 
-        File dropoffPointFile = new File(UnitedTrade.instance().getDataFolder(), filePath);
-
-        try {
-            dropoffPointFile.delete();
-            United.messenger().send(sender, "file-delete-success");
-        } catch (Exception ex) {
-            United.logger().error(ex.getMessage());
-            United.messenger().send(sender, "file-delete-error");
-        }
+    private File getFile(DropoffPoint dropoffPoint) {
+        return new File(new File(UnitedTrade.instance().getDataFolder(), "dropoff_points"), dropoffPoint.getId() + ".json");
     }
 
     public DropoffPoint getClosestDropoffPointInRadius(Location loc, double radius) {

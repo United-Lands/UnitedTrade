@@ -1,5 +1,7 @@
 package org.unitedlands.trade;
 
+import java.util.logging.Level;
+
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -21,6 +23,7 @@ import org.unitedlands.trade.managers.OrderTracker;
 import org.unitedlands.trade.managers.ShopPointManager;
 import org.unitedlands.trade.managers.ShopTemplateManager;
 import org.unitedlands.trade.managers.TradePointManager;
+import org.unitedlands.trade.utils.DataWriter;
 import org.unitedlands.utils.United;
 
 public class UnitedTrade extends JavaPlugin {
@@ -40,6 +43,8 @@ public class UnitedTrade extends JavaPlugin {
 
     private IEconomyProvider economyProvider;
 
+    private DataWriter dataWriter;
+
     private ConfigFile priceConfig;
 
     private boolean useFloodgate;
@@ -50,6 +55,8 @@ public class UnitedTrade extends JavaPlugin {
         instance = this;
 
         saveDefaultConfig();
+
+        dataWriter = new DataWriter(this);
 
         loadConfigs();
         loadManagers();
@@ -122,6 +129,28 @@ public class UnitedTrade extends JavaPlugin {
         }
     }
 
+    public void loadData() {
+        dataWriter.flush();
+        runSafely("order templates", orderTemplateManager::loadTemplates);
+        runSafely("shop templates", shopTemplateManager::loadTemplates);
+        runSafely("trade points", tradePointManager::loadTradePoints);
+        runSafely("dropoff points", dropoffPointManager::loadDropoffPoints);
+        runSafely("shop points", shopPointManager::loadShopPoints);
+        runSafely("tracked orders", orderTracker::loadTrackedOrders);
+    }
+
+    public void runSafely(String step, Runnable action) {
+        try {
+            action.run();
+        } catch (Exception ex) {
+            getLogger().log(Level.SEVERE, "Failed step: " + step, ex);
+        }
+    }
+
+    public DataWriter getDataWriter() {
+        return dataWriter;
+    }
+
     public TradePointManager getTradePointManager() {
         return tradePointManager;
     }
@@ -161,6 +190,7 @@ public class UnitedTrade extends JavaPlugin {
     @Override
     public void onDisable() {
         orderTracker.stopTracking();
+        dataWriter.shutdown();
     }
 
 }

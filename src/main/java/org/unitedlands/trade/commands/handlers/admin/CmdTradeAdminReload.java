@@ -26,20 +26,14 @@ public class CmdTradeAdminReload implements UnitedCommandExecutor {
 
         United.logger().info("Reloading configs...");
 
-        plugin.reloadConfig();
-        plugin.getPriceConfig().reload();
+        plugin.runSafely("config", plugin::reloadConfig);
+        plugin.runSafely("price config", plugin.getPriceConfig()::reload);
+        plugin.runSafely("messages", () -> UnitedMessagesRegistrar.reload(plugin));
 
-        UnitedMessagesRegistrar.reload(plugin);
-
-        plugin.getOrderTemplateManager().loadTemplates();
-        plugin.getShopTemplateManager().loadTemplates();
-        plugin.getTradePointManager().loadTradePoints();
-        plugin.getDropoffPointManager().loadDropoffPoints();
-        plugin.getShopPointManager().loadShopPoints();
-        plugin.getOrderTracker().loadTrackedOrders();
+        plugin.loadData();
 
         United.logger().info("Starting schedulers...");
-        plugin.getOrderTracker().startTracking();
+        plugin.runSafely("order tracking", plugin.getOrderTracker()::startTracking);
 
         United.logger().info("Done.");
 

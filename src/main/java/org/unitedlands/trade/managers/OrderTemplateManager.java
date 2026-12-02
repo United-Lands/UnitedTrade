@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.unitedlands.UnitedLib;
 import org.unitedlands.trade.UnitedTrade;
@@ -15,6 +16,7 @@ import org.unitedlands.trade.classes.OrderItem;
 import org.unitedlands.trade.classes.OrderTemplate;
 import org.unitedlands.trade.classes.OrderTemplateItemGroup;
 import org.unitedlands.trade.classes.TradePoint;
+import org.unitedlands.trade.utils.JsonUtils;
 import org.unitedlands.utils.United;
 
 public class OrderTemplateManager {
@@ -48,59 +50,81 @@ public class OrderTemplateManager {
                 var root = template.getRoot();
 
                 for (var configTemplateKey : root.getKeys(false)) {
-
-                    var configTemplate = root.getConfigurationSection(configTemplateKey);
-
-                    OrderTemplate orderTemplate = new OrderTemplate();
-
-                    orderTemplate.setTimelimit(configTemplate.getLong("timelimit") * 1000);
-                    orderTemplate.setBarter(configTemplate.getBoolean("barter", false));
-                    orderTemplate.setCommandOnComplete(configTemplate.getString("command-on-complete"));
-                    orderTemplate.setCommandReplacesPayout(configTemplate.getBoolean("command-replaces-payout", false));
-                    orderTemplate.setRandomDescriptions(configTemplate.getStringList("random-descriptions"));
-
-                    var templateItemSection = configTemplate.getConfigurationSection("order-items");
-                    for (var templateItemKey : templateItemSection.getKeys(false)) {
-                        var templateItem = templateItemSection.getConfigurationSection(templateItemKey);
-
-                        OrderTemplateItemGroup item = new OrderTemplateItemGroup();
-                        item.setMaterials(templateItem.getStringList("materials"));
-                        item.setUnitSize(templateItem.getInt("unitsize", 0));
-
-                        var unitsize = templateItem.getString("units");
-                        var split = unitsize.split("-");
-                        if (split.length == 1) {
-                            item.setMinUnits(Integer.parseInt(split[0]));
-                            item.setMaxUnits(Integer.parseInt(split[0]));
-                        } else if (split.length == 2) {
-                            item.setMinUnits(Integer.parseInt(split[0]));
-                            item.setMaxUnits(Integer.parseInt(split[1]));
-                        } else {
-                            United.logger().error("Invalid unit size in " + configTemplateKey + "." + templateItemKey,
-                                    "UnitedTrade");
-                        }
-
-                        orderTemplate.getItemGroups().add(item);
+                    try {
+                        orderTemplates.put(configTemplateKey,
+                                parseTemplate(configTemplateKey, root.getConfigurationSection(configTemplateKey)));
+                    } catch (Exception ex) {
+                        United.logger().error("Skipping order template " + configTemplateKey + " in " + file.getName()
+                                + ": " + JsonUtils.describe(ex));
                     }
-
-                    var barterItemsSection = configTemplate.getConfigurationSection("barter-items");
-                    if (barterItemsSection != null) {
-                        for (var barterItemKey : barterItemsSection.getKeys(false)) {
-                            var barterItem = barterItemsSection.getConfigurationSection(barterItemKey);
-                            OrderBarterItem item = new OrderBarterItem();
-                            item.setMaterial(barterItem.getString("material"));
-                            item.setAmount(barterItem.getInt("amount", 0));
-
-                            orderTemplate.getBarterItems().add(item);
-                        }
-                    }
-
-                    orderTemplates.put(configTemplateKey, orderTemplate);
                 }
             }
         }
 
         United.logger().info("Loaded " + orderTemplates.size() + " order templates from files.");
+    }
+
+    private OrderTemplate parseTemplate(String configTemplateKey, ConfigurationSection configTemplate) {
+
+        if (configTemplate == null)
+            throw new IllegalArgumentException("not a configuration section");
+
+        OrderTemplate orderTemplate = new OrderTemplate();
+
+        orderTemplate.setTimelimit(configTemplate.getLong("timelimit") * 1000);
+        orderTemplate.setBarter(configTemplate.getBoolean("barter", false));
+        orderTemplate.setCommandOnComplete(configTemplate.getString("command-on-complete"));
+        orderTemplate.setCommandReplacesPayout(configTemplate.getBoolean("command-replaces-payout", false));
+        orderTemplate.setRandomDescriptions(configTemplate.getStringList("random-descriptions"));
+
+        var templateItemSection = configTemplate.getConfigurationSection("order-items");
+        if (templateItemSection == null)
+            throw new IllegalArgumentException("missing order-items section");
+
+        for (var templateItemKey : templateItemSection.getKeys(false)) {
+            var templateItem = templateItemSection.getConfigurationSection(templateItemKey);
+            if (templateItem == null)
+                throw new IllegalArgumentException("order-items." + templateItemKey + " is not a configuration section");
+
+            OrderTemplateItemGroup item = new OrderTemplateItemGroup();
+            item.setMaterials(templateItem.getStringList("materials"));
+            if (item.getMaterials().isEmpty())
+                throw new IllegalArgumentException("order-items." + templateItemKey + " has no materials");
+            item.setUnitSize(templateItem.getInt("unitsize", 0));
+
+            var units = templateItem.getString("units");
+            if (units == null)
+                throw new IllegalArgumentException("order-items." + templateItemKey + " has no units");
+
+            var split = units.split("-");
+            if (split.length == 1) {
+                item.setMinUnits(Integer.parseInt(split[0].trim()));
+                item.setMaxUnits(Integer.parseInt(split[0].trim()));
+            } else if (split.length == 2) {
+                item.setMinUnits(Integer.parseInt(split[0].trim()));
+                item.setMaxUnits(Integer.parseInt(split[1].trim()));
+            } else {
+                throw new IllegalArgumentException("order-items." + templateItemKey + " has invalid units " + units);
+            }
+
+            orderTemplate.getItemGroups().add(item);
+        }
+
+        var barterItemsSection = configTemplate.getConfigurationSection("barter-items");
+        if (barterItemsSection != null) {
+            for (var barterItemKey : barterItemsSection.getKeys(false)) {
+                var barterItem = barterItemsSection.getConfigurationSection(barterItemKey);
+                if (barterItem == null)
+                    throw new IllegalArgumentException("barter-items." + barterItemKey + " is not a configuration section");
+                OrderBarterItem item = new OrderBarterItem();
+                item.setMaterial(barterItem.getString("material"));
+                item.setAmount(barterItem.getInt("amount", 0));
+
+                orderTemplate.getBarterItems().add(item);
+            }
+        }
+
+        return orderTemplate;
     }
 
     public Set<String> getOrderTemplateKeys() {

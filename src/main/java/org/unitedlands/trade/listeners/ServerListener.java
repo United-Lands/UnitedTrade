@@ -15,14 +15,9 @@ public class ServerListener implements Listener {
 
     @EventHandler
     public void onServerLoad(ServerLoadEvent event) {
-        plugin.loadIntegrations();
-        plugin.getTradePointManager().loadTradePoints();
-        plugin.getOrderTemplateManager().loadTemplates();
-        plugin.getShopTemplateManager().loadTemplates();
-        plugin.getDropoffPointManager().loadDropoffPoints();
-        plugin.getShopPointManager().loadShopPoints();
-        plugin.getOrderTracker().loadTrackedOrders();
-        plugin.getOrderTracker().startTracking();
+        plugin.runSafely("integrations", plugin::loadIntegrations);
+        plugin.loadData();
+        plugin.runSafely("order tracking", plugin.getOrderTracker()::startTracking);
     }
 
 }
