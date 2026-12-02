@@ -65,6 +65,8 @@ public class ShopPointManager {
     public ShopPoint getClosestShopPointInRadius(Location loc, double radius) {
         ShopPoint closestShopPoint = null;
         for (var item : shopPoints) {
+            if (!loc.getWorld().equals(item.getLocation().getWorld()))
+                continue;
             var dist = item.getLocation().distance(loc);
             if (dist <= radius) {
                 radius = dist;

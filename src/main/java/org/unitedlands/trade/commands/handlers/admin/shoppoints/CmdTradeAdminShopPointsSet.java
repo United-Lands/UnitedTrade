@@ -40,6 +40,11 @@ public class CmdTradeAdminShopPointsSet implements UnitedCommandExecutor {
             return;
         }
 
+        if (!propertyList.contains(args[0])) {
+            United.messenger().send(sender, "errors.unknown-property", args[0]);
+            return;
+        }
+
         var plugin = UnitedTrade.instance();
 
         var player = (Player) sender;
@@ -49,14 +54,15 @@ public class CmdTradeAdminShopPointsSet implements UnitedCommandExecutor {
             return;
         }
 
-        setField(shopPoint, args[0], args[1]);
+        if (!setField(sender, shopPoint, args[0], args[1]))
+            return;
         if (args[0].equals("template"))
             shopPoint.spawnChest();
 
         plugin.getShopPointManager().saveShopPoint(shopPoint, sender);
     }
 
-    private void setField(ShopPoint shopPoint, String fieldName, String arg) {
+    private boolean setField(CommandSender sender, ShopPoint shopPoint, String fieldName, String arg) {
         try {
             Field field = ShopPoint.class.getDeclaredField(fieldName);
             field.setAccessible(true);
@@ -71,6 +77,8 @@ public class CmdTradeAdminShopPointsSet implements UnitedCommandExecutor {
             } else if (fieldType == long.class || fieldType == Long.class) {
                 value = Long.parseLong(arg);
             } else if (fieldType == boolean.class || fieldType == Boolean.class) {
+                if (!arg.equalsIgnoreCase("true") && !arg.equalsIgnoreCase("false"))
+                    throw new IllegalArgumentException("Not a boolean: " + arg);
                 value = Boolean.parseBoolean(arg);
             } else {
                 if (arg.equals("NULL"))
@@ -80,13 +88,15 @@ public class CmdTradeAdminShopPointsSet implements UnitedCommandExecutor {
             }
 
             field.set(shopPoint, value);
+            return true;
 
-        } catch (NoSuchFieldException e) {
-            United.logger().error("Field " + fieldName + " does not exist.");
-        } catch (IllegalAccessException e) {
-            United.logger().error("Unable to access field " + fieldName + ".");
-        } catch (NumberFormatException e) {
-            United.logger().error("Invalid value for field " + fieldName + ".");
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            United.logger().error("Unable to set field " + fieldName + ": " + e.getMessage());
+            United.messenger().send(sender, "errors.unknown-property", fieldName);
+            return false;
+        } catch (IllegalArgumentException e) {
+            United.messenger().send(sender, "errors.invalid-property-value", arg, fieldName);
+            return false;
         }
     }
 

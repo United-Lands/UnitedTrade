@@ -63,6 +63,8 @@ errors:
   order-expired: "<error>This order has already expired. Your book has been returned to the trader.</error>"
   order-already-taken: "<error>This order has already been taken by someone else.</error>"
   order-no-longer-available: "<error>This order is no longer available.</error>"
+  unknown-property: "<error>Unknown property: {1}</error>"
+  invalid-property-value: "<error>Invalid value '{1}' for property {2}.</error>"
   payout-failed: "<error>The payment for order {1} could not be processed. Please contact a staff member.</error>"
   must-hold-trade-book: "<error>You must hold a trade order book in your main hand.</error>"
   wrong-tradepoint: "<error>You must drop off your order at the trader where you received it.</error>"

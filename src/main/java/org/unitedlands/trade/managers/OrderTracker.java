@@ -33,11 +33,17 @@ public class OrderTracker {
 
     private BukkitTask trackerTask;
 
-    public boolean acceptTradeOrder(Player player, TradePoint tradePoint, ItemStack book) {
+    public boolean acceptTradeOrder(Player player, UUID tradePointId, ItemStack book) {
 
         var order = TradeOrderBookUtil.getOrder(book);
         if (order == null)
             return false;
+
+        var tradePoint = UnitedTrade.instance().getTradePointManager().getTradePoint(tradePointId);
+        if (tradePoint == null) {
+            United.messenger().send(player, "errors.order-no-longer-available");
+            return false;
+        }
 
         if (getTrackedOrder(order.getId()) != null) {
             United.messenger().send(player, "errors.order-already-taken");
@@ -75,6 +81,12 @@ public class OrderTracker {
                 order.getPenalty(),
                 System.currentTimeMillis() + timelimit);
         addTrackedOrder(orderTrackerItem);
+
+        tradePoint.removeBook();
+        var leftover = player.getInventory().addItem(lecternBook);
+        for (var entry : leftover.entrySet()) {
+            player.getLocation().getWorld().dropItemNaturally(player.getLocation(), entry.getValue());
+        }
 
         United.messenger().send(player, "tradepoint.order-started", United.formatter().formatDuration(timelimit));
         tradePoint.addPlayerPickupCooldown(player.getUniqueId());

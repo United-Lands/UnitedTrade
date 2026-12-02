@@ -73,6 +73,8 @@ public class TradePointManager {
     public TradePoint getClosestTradepointInRadius(Location loc, double radius) {
         TradePoint closestTradePoint = null;
         for (var item : tradePoints) {
+            if (!loc.getWorld().equals(item.getLocation().getWorld()))
+                continue;
             var dist = item.getLocation().distance(loc);
             if (dist <= radius) {
                 radius = dist;

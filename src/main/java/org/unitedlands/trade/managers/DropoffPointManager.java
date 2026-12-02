@@ -66,6 +66,8 @@ public class DropoffPointManager {
     public DropoffPoint getClosestDropoffPointInRadius(Location loc, double radius) {
         DropoffPoint closestTradePoint = null;
         for (var item : dropoffPoints) {
+            if (!loc.getWorld().equals(item.getLocation().getWorld()))
+                continue;
             var dist = item.getLocation().distance(loc);
             if (dist <= radius) {
                 radius = dist;

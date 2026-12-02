@@ -70,6 +70,7 @@ public class LecternListener implements Listener {
     private void handleJavaDialogue(Player player, TradePoint tradePoint, ItemStack book, TradePointValidationEvent validationEvent) {
 
         List<DialogBody> dialogBody = TradeOrderBookUtil.getJavaPanelContent(book, validationEvent.getMessages());
+        var tradePointId = tradePoint.getId();
 
         Dialog dialog = Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(United.miniMessage().get().deserialize(United.messenger().get(player, "tradebook.title")))
@@ -79,19 +80,8 @@ public class LecternListener implements Listener {
                         ActionButton.builder(United.miniMessage().get().deserialize(United.messenger().get(player, "tradebook.accept")))
                                 .action(
                                         DialogAction.customClick(
-                                                (view, audience) -> {
-                                                    if (UnitedTrade.instance().getOrderTracker().acceptTradeOrder(player, tradePoint,
-                                                            book)) {
-                                                        tradePoint.removeBook();
-                                                        var leftover = player.getInventory().addItem(book);
-                                                        if (leftover.size() > 0) {
-                                                            for (var entry : leftover.entrySet()) {
-                                                                player.getLocation().getWorld().dropItemNaturally(
-                                                                        player.getLocation(), entry.getValue());
-                                                            }
-                                                        }
-                                                    }
-                                                },
+                                                (view, audience) -> UnitedTrade.instance().getOrderTracker()
+                                                        .acceptTradeOrder(player, tradePointId, book),
                                                 ClickCallback.Options.builder().build()))
                                 .build(),
                         ActionButton.builder(United.miniMessage().get().deserialize(United.messenger().get(player, "tradebook.cancel"))).build())));

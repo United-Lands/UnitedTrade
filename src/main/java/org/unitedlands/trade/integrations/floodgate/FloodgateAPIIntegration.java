@@ -34,13 +34,14 @@ public class FloodgateAPIIntegration {
 
     public void sendTradePointOrderPanel(Player player, TradePoint tradePoint, ItemStack book, List<Component> validationWarnigs) {
         var content = TradeOrderBookUtil.getFloodgatePanelContent(book, validationWarnigs);
+        var tradePointId = tradePoint.getId();
         FloodgatePlayer floodgateplayer = FloodgateApi.getInstance().getPlayer(player.getUniqueId());
         floodgateplayer.sendForm(
                 SimpleForm.builder()
                         .title(United.messenger().get(player, "tradebook.title-owner", tradePoint.getCleanOwnerName()))
                         .content(content)
                         .button(United.messenger().get(player, "tradebook.accept"))
-                        .validResultHandler(response -> handleClick(player, tradePoint, book)));
+                        .validResultHandler(response -> plugin.getOrderTracker().acceptTradeOrder(player, tradePointId, book)));
     }
 
     public void sendBookPanel(Player player, ItemStack book) {
@@ -50,18 +51,5 @@ public class FloodgateAPIIntegration {
                 SimpleForm.builder()
                         .title(United.messenger().get(player, "tradebook.title"))
                         .content(content));
-    }
-
-    private void handleClick(Player player, TradePoint tradePoint, ItemStack book) {
-        if (plugin.getOrderTracker().acceptTradeOrder(player, tradePoint, book)) {
-            tradePoint.removeBook();
-            var leftover = player.getInventory().addItem(book);
-            if (leftover.size() > 0) {
-                for (var entry : leftover.entrySet()) {
-                    player.getLocation().getWorld().dropItemNaturally(player.getLocation(), entry.getValue());
-                }
-            }
-        }
-
     }
 }

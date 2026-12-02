@@ -46,6 +46,11 @@ public class CmdTradeAdminTradePointsSet implements UnitedCommandExecutor {
             return;
         }
 
+        if (!propertyList.contains(args[0]) && !multiWordPropertyList.contains(args[0])) {
+            United.messenger().send(sender, "errors.unknown-property", args[0]);
+            return;
+        }
+
         var plugin = UnitedTrade.instance();
 
         Player player = (Player) sender;
@@ -55,16 +60,16 @@ public class CmdTradeAdminTradePointsSet implements UnitedCommandExecutor {
             return;
         }
 
-        if (multiWordPropertyList.contains(args[0])) {
-            setField(tradePoint, args[0], String.join(" ", Arrays.copyOfRange(args, 1, args.length)));
-        } else {
-            setField(tradePoint, args[0], args[1]);
-        }
+        var value = multiWordPropertyList.contains(args[0])
+                ? String.join(" ", Arrays.copyOfRange(args, 1, args.length))
+                : args[1];
+        if (!setField(sender, tradePoint, args[0], value))
+            return;
 
         plugin.getTradePointManager().saveTradePoint(tradePoint, sender);
     }
 
-    private void setField(TradePoint tradePoint, String fieldName, String arg) {
+    private boolean setField(CommandSender sender, TradePoint tradePoint, String fieldName, String arg) {
         try {
             Field field = TradePoint.class.getDeclaredField(fieldName);
             field.setAccessible(true);
@@ -79,6 +84,8 @@ public class CmdTradeAdminTradePointsSet implements UnitedCommandExecutor {
             } else if (fieldType == long.class || fieldType == Long.class) {
                 value = Long.parseLong(arg);
             } else if (fieldType == boolean.class || fieldType == Boolean.class) {
+                if (!arg.equalsIgnoreCase("true") && !arg.equalsIgnoreCase("false"))
+                    throw new IllegalArgumentException("Not a boolean: " + arg);
                 value = Boolean.parseBoolean(arg);
             } else {
                 if (arg.equals("NULL"))
@@ -88,13 +95,15 @@ public class CmdTradeAdminTradePointsSet implements UnitedCommandExecutor {
             }
 
             field.set(tradePoint, value);
+            return true;
 
-        } catch (NoSuchFieldException e) {
-            United.logger().error("Field " + fieldName + " does not exist.");
-        } catch (IllegalAccessException e) {
-            United.logger().error("Unable to access field " + fieldName + ".");
-        } catch (NumberFormatException e) {
-            United.logger().error("Invalid value for field " + fieldName + ".");
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            United.logger().error("Unable to set field " + fieldName + ": " + e.getMessage());
+            United.messenger().send(sender, "errors.unknown-property", fieldName);
+            return false;
+        } catch (IllegalArgumentException e) {
+            United.messenger().send(sender, "errors.invalid-property-value", arg, fieldName);
+            return false;
         }
     }
 
