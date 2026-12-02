@@ -85,7 +85,7 @@ public class UnitedTrade extends JavaPlugin {
         getCommand("unitedtradeadmin").setExecutor(adminCommands);
         getCommand("unitedtradeadmin").setTabCompleter(adminCommands);
 
-        var checkOrderCommand = new CheckOrderCommand(this, messageProvider);
+        var checkOrderCommand = new CheckOrderCommand(this);
         getCommand("checkorder").setExecutor(checkOrderCommand);
     }
 

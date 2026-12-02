@@ -2,8 +2,6 @@ package org.unitedlands.trade.commands;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -13,7 +11,6 @@ import org.jetbrains.annotations.NotNull;
 import org.unitedlands.UnitedLib;
 import org.unitedlands.factories.items.IItemFactory;
 import org.unitedlands.trade.UnitedTrade;
-import org.unitedlands.trade.classes.MessageProvider;
 import org.unitedlands.trade.utils.TradeOrderBookUtil;
 import org.unitedlands.utils.United;
 
@@ -21,11 +18,9 @@ public class CheckOrderCommand implements CommandExecutor {
 
     @SuppressWarnings("unused")
     private final UnitedTrade plugin;
-    private final MessageProvider messageProvider;
 
-    public CheckOrderCommand(UnitedTrade plugin, MessageProvider messageProvider) {
+    public CheckOrderCommand(UnitedTrade plugin) {
         this.plugin = plugin;
-        this.messageProvider = messageProvider;
     }
 
     @Override
