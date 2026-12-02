@@ -98,6 +98,10 @@ public class DropoffPointListener implements Listener {
         }
 
         var order = TradeOrderBookUtil.getOrder(book);
+        if (order == null) {
+            United.messenger().send(player, "errors.must-hold-trade-book");
+            return;
+        }
 
         var tradepointId = order.getTradepointId();
         if (tradepointId != null && !dropffPoint.getTradepointId().equals(tradepointId)) {
@@ -136,35 +140,40 @@ public class DropoffPointListener implements Listener {
 
         } else {
 
-            // Remove all order items
+            // Calculate payout
 
             var inventory = player.getInventory();
-            double payout = 0f;
+            double payout = 0d;
 
             for (OrderItem orderItem : requiredItems) {
-                var removedItems = orderItem.removeFromInventory(inventory);
-                payout += removedItems * orderItem.getPrice();
+                payout += orderItem.removableAmount(inventory) * orderItem.getPrice();
+            }
+
+            var command = order.getCommandOnComplete();
+            var commandReplacesPayout = command != null && order.isCommandReplacesPayout();
+            var eventPayment = commandReplacesPayout ? 0d : payout;
+            List<ItemStack> rewardItems = commandReplacesPayout ? new ArrayList<>() : barterItems;
+
+            var completedEvent = orderTracker.callCompletedEvent(player, tradepointId, eventPayment);
+            if (completedEvent.isCancelled())
+                return;
+
+            // Remove all order items
+
+            for (OrderItem orderItem : requiredItems) {
+                orderItem.removeFromInventory(inventory);
             }
             inventory.setItemInMainHand(new ItemStack(Material.AIR));
+            orderTracker.removeTrackedOrder(order.getId());
 
             // Handle payout
 
-            if (order.getCommandOnComplete() != null) {
-                var cmd = order.getCommandOnComplete();
-                cmd = cmd.replace("PLAYER", player.getName());
-
-                Bukkit.getServer().dispatchCommand(Bukkit.getServer().getConsoleSender(), cmd);
-
-                if (order.isCommandReplacesPayout()) {
-                    orderTracker.handleCompletedOrder(player, tradepointId, trackedOrder.getOrderNo(), 0d, new ArrayList<>());
-                } else {
-                    // Do normal payout
-                    orderTracker.handleCompletedOrder(player, tradepointId, trackedOrder.getOrderNo(), payout, barterItems);
-                }
-            } else {
-                // Do normal payout
-                orderTracker.handleCompletedOrder(player, tradepointId, trackedOrder.getOrderNo(), payout, barterItems);
+            if (command != null) {
+                Bukkit.getServer().dispatchCommand(Bukkit.getServer().getConsoleSender(),
+                        command.replace("PLAYER", player.getName()));
             }
+
+            var paid = orderTracker.payoutCompletedOrder(player, trackedOrder.getOrderNo(), completedEvent, rewardItems);
 
             // Completion Effects
 
@@ -187,10 +196,8 @@ public class DropoffPointListener implements Listener {
             block.getWorld().spawnParticle(completeParticle, loc, 16, 0.5, 0.5, 0.5);
             block.getWorld().playSound(loc, completeSound, completeVolume.floatValue(), 1f);
 
-            orderTracker.removeTrackedOrder(order.getId());
-
-            if (payout > 0) {
-                United.messenger().send(player, "checkorder.complete", UnitedTrade.instance().getEconomyProvider().format(payout));
+            if (paid > 0) {
+                United.messenger().send(player, "checkorder.complete", UnitedTrade.instance().getEconomyProvider().format(paid));
             }
             else {
                 United.messenger().send(player, "checkorder.complete-barter");

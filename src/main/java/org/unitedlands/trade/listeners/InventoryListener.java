@@ -7,6 +7,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
@@ -36,35 +37,54 @@ public class InventoryListener implements Listener {
                     PersistentDataContainer pdc = meta.getPersistentDataContainer();
                     var price = pdc.get(new NamespacedKey(UnitedTrade.instance(), "shopitem.price"),
                             PersistentDataType.DOUBLE);
+                    if (price == null)
+                        return;
 
                     Player player = (Player) event.getWhoClicked();
+                    var economy = UnitedTrade.instance().getEconomyProvider();
 
-                    if (price > 0) {
-                        var economy = UnitedTrade.instance().getEconomyProvider();
-                        if (economy.getPlayerBalance(player) >= price) {
-                            economy.takeMoneyFromPlayer(player, price, United.messenger().get("transactions.shop-purchase"));
-                        } else {
-                            United.messenger().send(player, "shop.insufficient-funds");
-                            return;
-                        }
-
-                        var itemFactory = UnitedLib.getInstance().getItemFactory();
-                        var itemId = itemFactory.getFilterName(item);
-                        var newItem = itemFactory.getItemStack(itemId, item.getAmount());
-                        if (newItem == null) {
-                            United.logger().error("Could not create instance of " + itemId);
-                            return;
-                        }
-
-                        var leftOver = player.getInventory().addItem(newItem);
-                        if (!leftOver.isEmpty())
-                            for (var leftoverItemEntry : leftOver.entrySet())
-                                shopPoint.getLocation().getWorld().dropItemNaturally(shopPoint.getLocation(),
-                                        leftoverItemEntry.getValue());
-
-                        inventory.setItem(event.getRawSlot(), new ItemStack(Material.AIR));
+                    if (price > 0 && economy.getPlayerBalance(player) < price) {
+                        United.messenger().send(player, "shop.insufficient-funds");
+                        return;
                     }
+
+                    var itemFactory = UnitedLib.getInstance().getItemFactory();
+                    var itemId = itemFactory.getFilterName(item);
+                    var newItem = itemFactory.getItemStack(itemId, item.getAmount());
+                    if (newItem == null) {
+                        United.logger().error("Could not create instance of " + itemId);
+                        return;
+                    }
+
+                    if (price > 0 && !economy.takeMoneyFromPlayer(player, price,
+                            United.messenger().get("transactions.shop-purchase"))) {
+                        United.messenger().send(player, "shop.insufficient-funds");
+                        return;
+                    }
+
+                    var leftOver = player.getInventory().addItem(newItem);
+                    if (!leftOver.isEmpty())
+                        for (var leftoverItemEntry : leftOver.entrySet())
+                            shopPoint.getLocation().getWorld().dropItemNaturally(shopPoint.getLocation(),
+                                    leftoverItemEntry.getValue());
+
+                    inventory.setItem(event.getRawSlot(), new ItemStack(Material.AIR));
                 }
+            }
+        }
+    }
+
+    @EventHandler
+    public void onInventoryDragEvent(InventoryDragEvent event) {
+
+        if (!(event.getInventory().getHolder() instanceof ShopPoint))
+            return;
+
+        var topSize = event.getInventory().getSize();
+        for (var rawSlot : event.getRawSlots()) {
+            if (rawSlot < topSize) {
+                event.setCancelled(true);
+                return;
             }
         }
     }

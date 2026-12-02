@@ -34,6 +34,26 @@ public class OrderTracker {
 
     public boolean acceptTradeOrder(Player player, TradePoint tradePoint, ItemStack book) {
 
+        var order = TradeOrderBookUtil.getOrder(book);
+        if (order == null)
+            return false;
+
+        if (getTrackedOrder(order.getId()) != null) {
+            United.messenger().send(player, "errors.order-already-taken");
+            return false;
+        }
+
+        var lecternBook = tradePoint.getBook();
+        if (lecternBook == null || !TradeOrderBookUtil.isTradeOrderBook(lecternBook)) {
+            United.messenger().send(player, "errors.order-no-longer-available");
+            return false;
+        }
+        var lecternOrder = TradeOrderBookUtil.getOrder(lecternBook);
+        if (lecternOrder == null || !order.getId().equals(lecternOrder.getId())) {
+            United.messenger().send(player, "errors.order-no-longer-available");
+            return false;
+        }
+
         var validationEvent = new TradePointValidationEvent(player, tradePoint);
         validationEvent.callEvent();
 
@@ -44,7 +64,6 @@ public class OrderTracker {
             return false;
         }
 
-        var order = TradeOrderBookUtil.getOrder(book);
         var timelimit = order.getTimelimit();
 
         var orderTrackerItem = new OrderTrackerItem(
@@ -127,21 +146,26 @@ public class OrderTracker {
 
     public void handleExpiredOrder(Player player, UUID tradepointId, String orderNo, double penalty) {
         if (penalty != 0) {
-            UnitedTrade.instance().getEconomyProvider().takeMoneyFromPlayer(player, penalty, United.messenger().get("transactions.contract-penalty"));
+            var success = UnitedTrade.instance().getEconomyProvider().takeMoneyFromPlayer(player, penalty,
+                    United.messenger().get("transactions.contract-penalty"));
+            if (!success) {
+                United.logger().error("Failed to withdraw contract penalty of " + penalty + " from " + player.getName()
+                        + " for order " + orderNo + ".");
+            }
         }
         TradePoint tradepoint = UnitedTrade.instance().getTradePointManager().getTradePoint(tradepointId);
         (new TradeOrderFailedEvent(player, tradepoint, penalty)).callEvent();
     }
 
-    public void handleCompletedOrder(Player player, UUID tradepointId, String orderNo, double payment,
-            List<ItemStack> barterItems) {
-
+    public TradeOrderCompletedEvent callCompletedEvent(Player player, UUID tradepointId, double payment) {
         TradePoint tradepoint = UnitedTrade.instance().getTradePointManager().getTradePoint(tradepointId);
         var event = new TradeOrderCompletedEvent(player, tradepoint, payment);
         event.callEvent();
+        return event;
+    }
 
-        if (event.isCancelled())
-            return;
+    public double payoutCompletedOrder(Player player, String orderNo, TradeOrderCompletedEvent event,
+            List<ItemStack> barterItems) {
 
         var bonus = event.getBonus();
         if (bonus != 0) {
@@ -156,9 +180,18 @@ public class OrderTracker {
         }
 
         var totalPayment = event.getPayment() + event.getBonus();
+        double paid = 0d;
 
-        if (payment != 0) {
-            UnitedTrade.instance().getEconomyProvider().giveMoneyToPlayer(player, totalPayment, United.messenger().get("transactions.order-payment"));
+        if (totalPayment > 0) {
+            var success = UnitedTrade.instance().getEconomyProvider().giveMoneyToPlayer(player, totalPayment,
+                    United.messenger().get("transactions.order-payment"));
+            if (success) {
+                paid = totalPayment;
+            } else {
+                United.logger().error("Failed to pay " + totalPayment + " to " + player.getName() + " for order "
+                        + orderNo + ".");
+                United.messenger().send(player, "errors.payout-failed", orderNo);
+            }
         }
 
         if (!barterItems.isEmpty()) {
@@ -169,6 +202,7 @@ public class OrderTracker {
             }
         }
 
+        return paid;
     }
 
     public boolean loadTrackedOrders() {

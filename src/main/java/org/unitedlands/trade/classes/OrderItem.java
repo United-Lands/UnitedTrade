@@ -70,6 +70,15 @@ public class OrderItem {
         return Math.max(0, this.minAmount - total);
     }
 
+    public int removableAmount(Inventory inventory) {
+        var itemFactory = UnitedLib.getInstance().getItemFactory();
+        var orderItemId = itemFactory.getFilterName(this.item);
+        int total = countMatching(inventory.getStorageContents(), orderItemId);
+        if (total < this.minAmount)
+            return 0;
+        return Math.min(total, this.maxAmount);
+    }
+
     private int countMatching(ItemStack[] contents, String orderItemId) {
         var itemFactory = UnitedLib.getInstance().getItemFactory();
         int total = 0;
