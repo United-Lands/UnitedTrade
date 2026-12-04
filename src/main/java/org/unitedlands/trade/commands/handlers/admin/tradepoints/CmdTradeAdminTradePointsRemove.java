@@ -28,7 +28,7 @@ public class CmdTradeAdminTradePointsRemove implements UnitedCommandExecutor {
         var plugin = UnitedTrade.instance();
         Player player = (Player) sender;
 
-        var tradePoint = plugin.getTradePointManager().getClosestTradepointInRadius(player.getLocation(), 2);
+        var tradePoint = plugin.getTradePointManager().getClosest(player.getLocation(), 2);
         if (tradePoint == null) {
             United.messenger().send(sender, "errors.no-close-tradepoint");
             return;
@@ -36,8 +36,8 @@ public class CmdTradeAdminTradePointsRemove implements UnitedCommandExecutor {
 
         tradePoint.getLocation().getBlock().setType(Material.AIR);
 
-        plugin.getTradePointManager().unregisterTradePoint(tradePoint);
-        plugin.getTradePointManager().deleteFile(tradePoint, sender);
+        plugin.getTradePointManager().unregister(tradePoint);
+        plugin.getTradePointManager().delete(tradePoint, sender);
     }
 
 }

@@ -133,9 +133,9 @@ public class UnitedTrade extends JavaPlugin {
         dataWriter.flush();
         runSafely("order templates", orderTemplateManager::loadTemplates);
         runSafely("shop templates", shopTemplateManager::loadTemplates);
-        runSafely("trade points", tradePointManager::loadTradePoints);
-        runSafely("dropoff points", dropoffPointManager::loadDropoffPoints);
-        runSafely("shop points", shopPointManager::loadShopPoints);
+        runSafely("trade points", tradePointManager::load);
+        runSafely("dropoff points", dropoffPointManager::load);
+        runSafely("shop points", shopPointManager::load);
         runSafely("tracked orders", orderTracker::loadTrackedOrders);
     }
 

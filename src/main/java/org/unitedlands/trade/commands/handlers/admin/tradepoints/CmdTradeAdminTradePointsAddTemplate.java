@@ -38,14 +38,14 @@ public class CmdTradeAdminTradePointsAddTemplate implements UnitedCommandExecuto
         var plugin = UnitedTrade.instance();
         Player player = (Player) sender;
 
-        var tradePoint = plugin.getTradePointManager().getClosestTradepointInRadius(player.getLocation(), 2);
+        var tradePoint = plugin.getTradePointManager().getClosest(player.getLocation(), 2);
         if (tradePoint == null) {
             United.messenger().send(sender, "errors.no-close-tradepoint");
             return;
         }
 
         if (tradePoint.getOrderTemplates().add(args[0]))
-            plugin.getTradePointManager().saveTradePoint(tradePoint, sender);
+            plugin.getTradePointManager().save(tradePoint, sender);
     }
 
 }

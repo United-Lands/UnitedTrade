@@ -27,7 +27,7 @@ import com.google.gson.annotations.Expose;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.TypedKey;
 
-public class TradePoint {
+public class TradePoint implements PlacedPoint {
 
     @Expose
     @Info
@@ -175,7 +175,7 @@ public class TradePoint {
         var current = currentOrderNo;
         currentOrderNo++;
 
-        UnitedTrade.instance().getTradePointManager().saveTradePoint(this);
+        UnitedTrade.instance().getTradePointManager().save(this);
 
         return current;
     }
@@ -252,6 +252,11 @@ public class TradePoint {
         this.reputationOnFail = reputationOnFail;
     }
 
+    @Override
+    public void spawnBlock() {
+        spawnLectern();
+    }
+
     public void spawnLectern() {
 
         var block = this.location.getBlock();
@@ -267,12 +272,12 @@ public class TradePoint {
 
     public void addPlayerPickupCooldown(UUID playerId) {
         playerPickupCooldowns.put(playerId, System.currentTimeMillis());
-        UnitedTrade.instance().getTradePointManager().saveTradePoint(this);
+        UnitedTrade.instance().getTradePointManager().save(this);
     }
 
     public void removePlayerPuickupCooldown(UUID playerId) {
         playerPickupCooldowns.remove(playerId);
-        UnitedTrade.instance().getTradePointManager().saveTradePoint(this);
+        UnitedTrade.instance().getTradePointManager().save(this);
     }
 
     public boolean isPlayerOnPickupCooldown(UUID playerId) {

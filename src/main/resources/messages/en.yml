@@ -65,6 +65,7 @@ errors:
   order-no-longer-available: "<error>This order is no longer available.</error>"
   unknown-property: "<error>Unknown property: {1}</error>"
   invalid-property-value: "<error>Invalid value '{1}' for property {2}.</error>"
+  point-already-exists: "<error>There is already a point of this type at this block.</error>"
   payout-failed: "<error>The payment for order {1} could not be processed. Please contact a staff member.</error>"
   must-hold-trade-book: "<error>You must hold a trade order book in your main hand.</error>"
   wrong-tradepoint: "<error>You must drop off your order at the trader where you received it.</error>"

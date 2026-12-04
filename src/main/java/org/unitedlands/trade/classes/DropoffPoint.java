@@ -9,7 +9,7 @@ import org.bukkit.block.data.Directional;
 
 import com.google.gson.annotations.Expose;
 
-public class DropoffPoint {
+public class DropoffPoint implements PlacedPoint {
 
     @Expose
     private UUID id;
@@ -75,6 +75,11 @@ public class DropoffPoint {
         } else if (!id.equals(other.id))
             return false;
         return true;
+    }
+
+    @Override
+    public void spawnBlock() {
+        spawnChest();
     }
 
     public void spawnChest() {

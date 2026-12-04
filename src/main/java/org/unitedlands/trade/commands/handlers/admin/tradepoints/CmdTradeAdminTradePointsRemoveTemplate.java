@@ -38,7 +38,7 @@ public class CmdTradeAdminTradePointsRemoveTemplate implements UnitedCommandExec
         var plugin = UnitedTrade.instance();
         Player player = (Player) sender;
 
-        var tradePoint = plugin.getTradePointManager().getClosestTradepointInRadius(player.getLocation(), 2);
+        var tradePoint = plugin.getTradePointManager().getClosest(player.getLocation(), 2);
         if (tradePoint == null) {
             United.messenger().send(sender, "errors.no-close-tradepoint");
             return;
@@ -46,10 +46,10 @@ public class CmdTradeAdminTradePointsRemoveTemplate implements UnitedCommandExec
 
         if (args[0].equals("ALL")) {
             tradePoint.getOrderTemplates().clear();
-            plugin.getTradePointManager().saveTradePoint(tradePoint, sender);
+            plugin.getTradePointManager().save(tradePoint, sender);
         } else {
             if (tradePoint.getOrderTemplates().remove(args[0]))
-                plugin.getTradePointManager().saveTradePoint(tradePoint, sender);
+                plugin.getTradePointManager().save(tradePoint, sender);
         }
     }
 

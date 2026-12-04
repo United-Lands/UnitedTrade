@@ -29,7 +29,7 @@ public class CmdTradeAdminDropoffPointsRemove implements UnitedCommandExecutor {
         var plugin = UnitedTrade.instance();
         var player = (Player) sender;
 
-        DropoffPoint dropoffPoint = plugin.getDropoffPointManager().getClosestDropoffPointInRadius(player.getLocation(), 2);
+        DropoffPoint dropoffPoint = plugin.getDropoffPointManager().getClosest(player.getLocation(), 2);
         if (dropoffPoint == null) {
             United.messenger().send(sender, "errors.no-close-dropoffpoint");
             return;
@@ -37,8 +37,8 @@ public class CmdTradeAdminDropoffPointsRemove implements UnitedCommandExecutor {
 
         dropoffPoint.getLocation().getBlock().setType(Material.AIR);
 
-        plugin.getDropoffPointManager().unregisterDropoffPoint(dropoffPoint);
-        plugin.getDropoffPointManager().deleteFile(dropoffPoint, sender);
+        plugin.getDropoffPointManager().unregister(dropoffPoint);
+        plugin.getDropoffPointManager().delete(dropoffPoint, sender);
     }
 
 }

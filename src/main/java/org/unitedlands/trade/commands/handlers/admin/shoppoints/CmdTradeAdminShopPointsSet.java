@@ -48,7 +48,7 @@ public class CmdTradeAdminShopPointsSet implements UnitedCommandExecutor {
         var plugin = UnitedTrade.instance();
 
         var player = (Player) sender;
-        ShopPoint shopPoint = plugin.getShopPointManager().getClosestShopPointInRadius(player.getLocation(), 2);
+        ShopPoint shopPoint = plugin.getShopPointManager().getClosest(player.getLocation(), 2);
         if (shopPoint == null) {
             United.messenger().send(sender, "errors.no-close-shoppoint");
             return;
@@ -59,7 +59,7 @@ public class CmdTradeAdminShopPointsSet implements UnitedCommandExecutor {
         if (args[0].equals("template"))
             shopPoint.spawnChest();
 
-        plugin.getShopPointManager().saveShopPoint(shopPoint, sender);
+        plugin.getShopPointManager().save(shopPoint, sender);
     }
 
     private boolean setField(CommandSender sender, ShopPoint shopPoint, String fieldName, String arg) {

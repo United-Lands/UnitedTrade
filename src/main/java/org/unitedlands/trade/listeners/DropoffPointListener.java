@@ -42,12 +42,12 @@ public class DropoffPointListener implements Listener {
             return;
 
         var block = event.getClickedBlock();
-        var dropffPoint = UnitedTrade.instance().getDropoffPointManager().getDropoffPoint(block);
+        var dropffPoint = UnitedTrade.instance().getDropoffPointManager().getAt(block);
         if (dropffPoint != null) {
             handleDropoffPoint(event, block, dropffPoint);
             return;
         }
-        var shopPoint = UnitedTrade.instance().getShopPointManager().getShopPoint(block);
+        var shopPoint = UnitedTrade.instance().getShopPointManager().getAt(block);
         if (shopPoint != null) {
             handleShopPoint(event, block, shopPoint);
             return;

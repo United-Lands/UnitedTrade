@@ -25,7 +25,7 @@ public class CmdTradeAdminDropoffPointsCreate implements UnitedCommandExecutor {
     @Override
     public List<String> handleTab(CommandSender sender, String[] args) {
         if (args.length == 1)
-            return UnitedTrade.instance().getTradePointManager().getTradePointNames();
+            return UnitedTrade.instance().getTradePointManager().getNames();
         return new ArrayList<>();
     }
 
@@ -40,7 +40,7 @@ public class CmdTradeAdminDropoffPointsCreate implements UnitedCommandExecutor {
         var plugin = UnitedTrade.instance();
 
         var tradepointName = args[0];
-        TradePoint tradePoint = plugin.getTradePointManager().getTradePoint(tradepointName);
+        TradePoint tradePoint = plugin.getTradePointManager().get(tradepointName);
         if (tradePoint == null) {
             United.messenger().send(sender, "errors.unknown-tradepoint");
             return;
@@ -54,8 +54,11 @@ public class CmdTradeAdminDropoffPointsCreate implements UnitedCommandExecutor {
         dropoffPoint.setLocation(player.getLocation());
         dropoffPoint.setFacing(player.getFacing().getOppositeFace().toString());
 
-        plugin.getDropoffPointManager().registerDropoffPoint(dropoffPoint);
-        plugin.getDropoffPointManager().saveDropoffPoint(dropoffPoint, sender);
+        if (!plugin.getDropoffPointManager().register(dropoffPoint)) {
+            United.messenger().send(sender, "errors.point-already-exists");
+            return;
+        }
+        plugin.getDropoffPointManager().save(dropoffPoint, sender);
 
         dropoffPoint.spawnChest();
     }

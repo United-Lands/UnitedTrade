@@ -26,7 +26,7 @@ public class CmdTradeAdminTradePointsRestock implements UnitedCommandExecutor {
 
         Player player = (Player) sender;
 
-        var tradePoint = UnitedTrade.instance().getTradePointManager().getClosestTradepointInRadius(player.getLocation(), 2);
+        var tradePoint = UnitedTrade.instance().getTradePointManager().getClosest(player.getLocation(), 2);
         if (tradePoint == null) {
             United.messenger().send(sender, "errors.no-close-tradepoint");
             return;

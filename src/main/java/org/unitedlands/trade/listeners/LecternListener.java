@@ -34,7 +34,7 @@ public class LecternListener implements Listener {
             return;
 
         var block = event.getClickedBlock();
-        var tradePoint = UnitedTrade.instance().getTradePointManager().getTradePoint(block);
+        var tradePoint = UnitedTrade.instance().getTradePointManager().getAt(block);
         if (tradePoint == null)
             return;
 
@@ -97,7 +97,7 @@ public class LecternListener implements Listener {
     @EventHandler
     public void onBookPlace(PlayerInsertLecternBookEvent event) {
         var block = event.getLectern().getBlock();
-        var tradePoint = UnitedTrade.instance().getTradePointManager().getTradePoint(block);
+        var tradePoint = UnitedTrade.instance().getTradePointManager().getAt(block);
         if (tradePoint == null)
             return;
 

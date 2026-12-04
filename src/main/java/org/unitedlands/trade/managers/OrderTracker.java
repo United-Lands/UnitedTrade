@@ -39,7 +39,7 @@ public class OrderTracker {
         if (order == null)
             return false;
 
-        var tradePoint = UnitedTrade.instance().getTradePointManager().getTradePoint(tradePointId);
+        var tradePoint = UnitedTrade.instance().getTradePointManager().get(tradePointId);
         if (tradePoint == null) {
             United.messenger().send(player, "errors.order-no-longer-available");
             return false;
@@ -143,7 +143,7 @@ public class OrderTracker {
             saveTrackedOrders();
         }
 
-        UnitedTrade.instance().getTradePointManager().restockTradePoints();
+        UnitedTrade.instance().getTradePointManager().restockAll();
     }
 
     public boolean removeTrackedOrder(UUID orderId) {
@@ -166,12 +166,12 @@ public class OrderTracker {
                         + " for order " + orderNo + ".");
             }
         }
-        TradePoint tradepoint = UnitedTrade.instance().getTradePointManager().getTradePoint(tradepointId);
+        TradePoint tradepoint = UnitedTrade.instance().getTradePointManager().get(tradepointId);
         (new TradeOrderFailedEvent(player, tradepoint, penalty)).callEvent();
     }
 
     public TradeOrderCompletedEvent callCompletedEvent(Player player, UUID tradepointId, double payment) {
-        TradePoint tradepoint = UnitedTrade.instance().getTradePointManager().getTradePoint(tradepointId);
+        TradePoint tradepoint = UnitedTrade.instance().getTradePointManager().get(tradepointId);
         var event = new TradeOrderCompletedEvent(player, tradepoint, payment);
         event.callEvent();
         return event;

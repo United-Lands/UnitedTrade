@@ -29,7 +29,7 @@ public class CmdTradeAdminShopPointsRemove implements UnitedCommandExecutor {
         var plugin = UnitedTrade.instance();
         var player = (Player) sender;
 
-        ShopPoint shopPoint = plugin.getShopPointManager().getClosestShopPointInRadius(player.getLocation(), 2);
+        ShopPoint shopPoint = plugin.getShopPointManager().getClosest(player.getLocation(), 2);
         if (shopPoint == null) {
             United.messenger().send(sender, "errors.no-close-shoppoint");
             return;
@@ -37,8 +37,8 @@ public class CmdTradeAdminShopPointsRemove implements UnitedCommandExecutor {
 
         shopPoint.getLocation().getBlock().setType(Material.AIR);
 
-        plugin.getShopPointManager().unregisterShopPoint(shopPoint);
-        plugin.getShopPointManager().deleteFile(shopPoint, sender);
+        plugin.getShopPointManager().unregister(shopPoint);
+        plugin.getShopPointManager().delete(shopPoint, sender);
     }
 
 }

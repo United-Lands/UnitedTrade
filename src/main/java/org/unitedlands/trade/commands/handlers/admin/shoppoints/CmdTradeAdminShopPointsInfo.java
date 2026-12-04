@@ -27,7 +27,7 @@ public class CmdTradeAdminShopPointsInfo implements UnitedCommandExecutor {
         }
 
         Player player = (Player) sender;
-        ShopPoint shopPoint = UnitedTrade.instance().getShopPointManager().getClosestShopPointInRadius(player.getLocation(), 2);
+        ShopPoint shopPoint = UnitedTrade.instance().getShopPointManager().getClosest(player.getLocation(), 2);
         if (shopPoint == null) {
             United.messenger().send(sender, "errors.no-close-shoppoint");
             return;

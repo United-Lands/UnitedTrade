@@ -54,7 +54,7 @@ public class CmdTradeAdminTradePointsSet implements UnitedCommandExecutor {
         var plugin = UnitedTrade.instance();
 
         Player player = (Player) sender;
-        var tradePoint = plugin.getTradePointManager().getClosestTradepointInRadius(player.getLocation(), 2);
+        var tradePoint = plugin.getTradePointManager().getClosest(player.getLocation(), 2);
         if (tradePoint == null) {
             United.messenger().send(sender, "errors.no-close-tradepoint");
             return;
@@ -66,7 +66,7 @@ public class CmdTradeAdminTradePointsSet implements UnitedCommandExecutor {
         if (!setField(sender, tradePoint, args[0], value))
             return;
 
-        plugin.getTradePointManager().saveTradePoint(tradePoint, sender);
+        plugin.getTradePointManager().save(tradePoint, sender);
     }
 
     private boolean setField(CommandSender sender, TradePoint tradePoint, String fieldName, String arg) {

@@ -30,7 +30,7 @@ import com.google.gson.annotations.Expose;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 
-public class ShopPoint implements InventoryHolder {
+public class ShopPoint implements InventoryHolder, PlacedPoint {
 
     @Expose
     private UUID id;
@@ -128,6 +128,11 @@ public class ShopPoint implements InventoryHolder {
         } else if (!id.equals(other.id))
             return false;
         return true;
+    }
+
+    @Override
+    public void spawnBlock() {
+        spawnChest();
     }
 
     public void spawnChest() {

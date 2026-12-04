@@ -7,6 +7,7 @@ import org.bukkit.entity.Player;
 import org.unitedlands.annotations.UnitedSubCommand;
 import org.unitedlands.registrars.command.UnitedCommandExecutor;
 import org.unitedlands.trade.UnitedTrade;
+import org.unitedlands.utils.United;
 import org.unitedlands.trade.classes.ShopPoint;
 
 @UnitedSubCommand(
@@ -34,8 +35,11 @@ public class CmdTradeAdminShopPointsCreate implements UnitedCommandExecutor {
         shopPoint.setLocation(player.getLocation());
         shopPoint.setFacing(player.getFacing().getOppositeFace().toString());
 
-        plugin.getShopPointManager().registerShopPoint(shopPoint);
-        plugin.getShopPointManager().saveShopPoint(shopPoint, sender);
+        if (!plugin.getShopPointManager().register(shopPoint)) {
+            United.messenger().send(sender, "errors.point-already-exists");
+            return;
+        }
+        plugin.getShopPointManager().save(shopPoint, sender);
 
         shopPoint.spawnChest();
     }
